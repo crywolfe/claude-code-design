@@ -4,12 +4,14 @@
 Enforces the CLAUDE.md "Browser scope" rule mechanically:
   - navigate_page / new_page may only load file:// pages inside this project
     or http://127.0.0.1:<port>/... (the /serve server).
-      - ...or an http(s) origin the user has explicitly allowlisted, either one
-    per line in <project>/.claude/review-origins.txt or via the
-    CLAUDE_REVIEW_ORIGINS env var (comma/space separated). Exact
-    scheme + host + port match only; no wildcards, paths or userinfo.
-    With neither set, behaviour is unchanged.
-
+  - ...or an origin the user has explicitly allowlisted in the
+    CLAUDE_REVIEW_ORIGINS env var (comma/space separated), set in the user's
+    own shell or in .claude/settings.local.json. Exact scheme + host + port
+    match only; no wildcards, paths or userinfo. https:// is accepted for any
+    public host; http:// only for loopback (localhost, 127.0.0.0/8, ::1).
+    Private, link-local, reserved and multicast addresses are refused even
+    over https. A trailing dot on a host is ignored. With the variable unset,
+    behaviour is unchanged.
   - navigate_page may not inject an initScript.
   - evaluate_script may not save its output to a file (filePath) and its
     function may not open network connections, navigate, or inject elements.
@@ -29,13 +31,18 @@ window["fe"+"tch"], eval(atob(...)), .click()), but JavaScript has unbounded
 ways to spell a call, so a determined prompt injection can get past it.
 Treat evaluate_script as unfiltered when deciding what a page may contain:
 the pages it runs on must themselves be trusted, i.e. artifacts this repo
-generated, not arbitrary captured sites. The hook cannot see which page is loaded, so evaluate_script is NOT blocked
-specially on allowlisted origins. The review skill keeps evaluate_script out
-of its allowed-tools instead.
+generated, not arbitrary captured sites.
 
+Known gap: this hook sees only the tool call, not the page that is loaded.
+  - evaluate_script is NOT blocked specially on an allowlisted origin. The
+    review skill keeps it out of its allowed-tools instead.
+  - Only navigate_page / new_page are checked. A click on an outbound link or
+    a server redirect can leave the allowlisted origin, and click / fill keep
+    working there. The review skill checks list_pages after each click.
 
 Fails closed: any parse error or missing CLAUDE_PROJECT_DIR blocks the call.
 """
+import ipaddress
 import json
 import os
 import re
@@ -78,6 +85,7 @@ def project_dir():
         deny("CLAUDE_PROJECT_DIR is not set; refusing to navigate")
     return os.path.realpath(p)
 
+
 def _origin(url):
     """(scheme, host, port) for a plain http(s) URL, else None."""
     try:
@@ -88,31 +96,44 @@ def _origin(url):
         return None
     if p.scheme not in ("http", "https") or not host or p.username or p.password:
         return None
-    return (p.scheme, host.lower(), port)
+    host = host.lower()
+    if host.endswith("."):
+        host = host[:-1]  # dev.example.test. is the same host as dev.example.test
+    if not host or host.endswith("."):
+        return None
+    return (p.scheme, host, port)
+
+
+def _may_allowlist(origin):
+    """https for public hosts; http only for loopback; never private or link-local addresses."""
+    scheme, host, _ = origin
+    if host == "localhost":
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return scheme == "https"  # a DNS name
+    if ip.is_loopback:
+        return True
+    if ip.is_private or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+        return False
+    return scheme == "https"
 
 
 def allowed_origins():
-    """Origins the user opted into. Malformed entries are ignored, never widened."""
-    raw = re.split(r"[,\s]+", os.environ.get("CLAUDE_REVIEW_ORIGINS", ""))
-    path = os.path.join(project_dir(), ".claude", "review-origins.txt")
-    try:
-        with open(path, encoding="utf-8") as fh:
-            raw += fh.read().splitlines()
-    except OSError:
-        pass
+    """Origins the user opted into via CLAUDE_REVIEW_ORIGINS. Bad entries are ignored, never widened."""
     out = set()
-    for entry in raw:
-        entry = entry.split("#", 1)[0].strip()
+    for entry in re.split(r"[,\s]+", os.environ.get("CLAUDE_REVIEW_ORIGINS", "")):
+        entry = entry.strip()
         if not entry or "*" in entry:
             continue
         p = urlsplit(entry)
         if p.path not in ("", "/") or p.query or p.fragment:
             continue  # origins only, no paths
         o = _origin(entry)
-        if o:
+        if o and _may_allowlist(o):
             out.add(o)
     return out
-
 
 
 def check_url(url):
@@ -136,9 +157,8 @@ def check_url(url):
     o = _origin(url)
     if o and o in allowed_origins():
         return
-    deny("only file://<project>/..., http://127.0.0.1:<port>/... or an origin listed in "
-         ".claude/review-origins.txt / CLAUDE_REVIEW_ORIGINS may be opened (got %s)" % url)
-
+    deny("only file://<project>/..., http://127.0.0.1:<port>/... or an https origin listed in "
+         "CLAUDE_REVIEW_ORIGINS may be opened (got %s)" % url)
 
 
 PREVIEW_FILE_RE = re.compile(

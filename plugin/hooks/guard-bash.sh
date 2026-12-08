@@ -25,7 +25,7 @@
 # exact text match without needing to know the plugin's real install path.
 # node may execute "${CLAUDE_PLUGIN_ROOT}"/scripts/<one of the three exports>.mjs
 # as its first argument, and cp may read (never write) "${CLAUDE_PLUGIN_ROOT}"/
-# starters/<file>.js|.jsx as a copy source. Every other reference to
+# starters/<file>.js|.jsx|.html as a copy source. Every other reference to
 # "${CLAUDE_PLUGIN_ROOT}" anywhere else is blocked.
 #
 # Fails closed: any internal error blocks the command.
@@ -233,8 +233,8 @@ while IFS= read -r seg || [[ -n "$seg" ]]; do
 
   # ---- cp copying a starter out of the plugin bundle: read-only source, never a destination
   if [[ "$first" == cp && "$bare" == *'${CLAUDE_PLUGIN_ROOT}/starters/'* ]]; then
-    re_cp_plugin_ok='^[[:space:]]*cp[[:space:]]+(-[a-zA-Z]+[[:space:]]+)*"?\$\{CLAUDE_PLUGIN_ROOT\}"?/starters/[A-Za-z0-9_.-]+\.(js|jsx)"?[[:space:]]+([^[:space:]]+)[[:space:]]*$'
-    if ! [[ "$bare" =~ $re_cp_plugin_ok ]]; then deny 'cp from the plugin bundle: only cp "${CLAUDE_PLUGIN_ROOT}"/starters/<file>.js|.jsx <in-project-destination>, nothing else on the line'; fi
+    re_cp_plugin_ok='^[[:space:]]*cp[[:space:]]+(-[a-zA-Z]+[[:space:]]+)*"?\$\{CLAUDE_PLUGIN_ROOT\}"?/starters/[A-Za-z0-9_.-]+\.(js|jsx|html)"?[[:space:]]+([^[:space:]]+)[[:space:]]*$'
+    if ! [[ "$bare" =~ $re_cp_plugin_ok ]]; then deny 'cp from the plugin bundle: only cp "${CLAUDE_PLUGIN_ROOT}"/starters/<file>.js|.jsx|.html <in-project-destination>, nothing else on the line'; fi
     if ! path_ok "${BASH_REMATCH[3]}" cp; then deny "path argument '${BASH_REMATCH[3]}' is outside the project (or a protected file)"; fi
     continue
   fi

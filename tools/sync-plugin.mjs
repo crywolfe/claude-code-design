@@ -25,7 +25,7 @@ const OVERRIDES = path.join(ROOT, 'tools', 'plugin-overrides', 'skills');
 // Skills that exist only in the repo-local set; never copied to the plugin.
 const REPO_ONLY = new Set(['ship-branch', 'governance-review']);
 // Skills that exist only in the plugin; never touched or deleted by this tool.
-const PLUGIN_ONLY = new Set(['generate-design-md']);
+const PLUGIN_ONLY = new Set([]);
 // Skills whose plugin copy is hand-written beyond the path transform. Their SKILL.md is taken
 // from tools/plugin-overrides/skills/<name>/SKILL.md (other files still come from the source).
 // Keep these in step with the source skill by hand.
