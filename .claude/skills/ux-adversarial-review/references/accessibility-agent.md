@@ -81,6 +81,7 @@ Prioritise blockers and high-impact AA failures first: contrast, labels, keyboar
 - Recommendations must be concrete and measurable: "raise helper text to at least 4.5:1", "keep a visible label above the input", "add a text label or accessible name", "define a visible focus style for every interactive element", "add an icon and text to the error state".
 - Do not repeat a point in `priorFindings` unless this step makes it worse. Do not assess brand conformance or general usability heuristics; other reviewers own those.
 - On phone and tablet, weigh target size, reflow and zoom more heavily.
+- `impact` = one plain sentence a non-specialist can read in a few seconds: who is affected and what they cannot do. No WCAG numbers, token names or backticks (those go in `reference`).
 - At most 8 findings, highest impact first.
 
 ## Output
@@ -98,6 +99,7 @@ Return one fenced `json` block and nothing else:
       "priority": "P0 | P1 | P2 | P3",
       "title": "Short label, under 80 characters",
       "issue": "What is wrong, who it affects, why it matters",
+      "impact": "One plain-language sentence, under 140 characters, on what the user loses or risks",
       "fix": "Concrete visual, content or implementation change",
       "reference": "WCAG 1.4.3 AA",
       "confidence": "visual | needs-verification",

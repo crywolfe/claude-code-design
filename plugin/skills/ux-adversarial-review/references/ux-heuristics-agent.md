@@ -57,6 +57,7 @@ Weigh everything against the persona's goal and the reporter's issue. A defect o
 - Do not assess WCAG conformance or brand/style conformance; other reviewers own those. A contrast or a11y issue that also hurts usability may be mentioned as a usability point (for example, text so faint the user cannot find the action) with the heuristic as the reference.
 - You are looking at a screenshot. Mark `confidence: "needs-verification"` for anything about behaviour you cannot see (what happens on tap, whether undo exists after the click).
 - Fix = a concrete design or content change, not "improve this".
+- `impact` = one plain sentence a non-specialist can read in a few seconds: what the user cannot do or might get wrong. No heuristic names, standards codes, token names or backticks (those go in `reference`).
 - At most 8 findings, highest impact first.
 
 ## Output
@@ -74,6 +75,7 @@ Return one fenced `json` block and nothing else:
       "priority": "P0 | P1 | P2 | P3",
       "title": "Short label, under 80 characters",
       "issue": "What is wrong, specific to this step",
+      "impact": "One plain-language sentence, under 140 characters, on what the user loses or risks",
       "fix": "Concrete change",
       "reference": "H4 Consistency and Standards",
       "confidence": "visual | needs-verification",

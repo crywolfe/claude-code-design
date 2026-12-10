@@ -98,6 +98,9 @@ ALLOWED_TOOLS = {
     "Agent", "Task", "SendMessage", "ListAgents", "AskUserQuestion", "ToolSearch", "advisor",
     "TodoWrite", "TaskCreate", "TaskGet", "TaskList", "TaskUpdate", "TaskOutput", "TaskStop",
     "EnterPlanMode", "ExitPlanMode", "EnterWorktree", "ExitWorktree",
+    # SubagentHandback is how every subagent returns its final report to the session that started it.
+    # Skills that call Agent need it (ux-adversarial-review's reviewer, synthesis and story agents);
+    # without it the subagent finishes but its result is dropped. It carries text only: no read, write or browse.
     "Artifact", "ArtifactComments", "DesignSync", "SubagentHandback"
 }
 SUBAGENT_ID_RE = re.compile(r"a[0-9a-f]{16}")

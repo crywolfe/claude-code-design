@@ -74,6 +74,7 @@ Rank findings by impact on the reporter's goal, not by how easy they are to spot
   "priority": "P0 | P1 | P2 | P3",
   "title": "Short label, under 80 characters",
   "issue": "What is wrong, specific to this screenshot and this step",
+  "impact": "One plain-language sentence on what the user loses or risks (optional)",
   "fix": "Concrete change a designer or developer can act on",
   "reference": "H4 Consistency and Standards | WCAG 1.4.3 AA | DESIGN.md colors.primary",
   "confidence": "visual | needs-verification",
@@ -84,6 +85,7 @@ Rank findings by impact on the reporter's goal, not by how easy they are to spot
 
 - `reference` is required. Heuristics: `H<n> <name>`. Accessibility: `WCAG <sc> <level>`. Design: `DESIGN.md <token path or section>`.
 - `confidence`: `visual` only when the issue is directly visible in the screenshot or stated in the snapshot text. Use `needs-verification` for anything inferred (contrast ratios estimated from pixels, keyboard behaviour, semantics, exact px or hex values).
+- `impact` is optional: one plain-language sentence (under 140 characters) saying what the user loses or risks. No standards codes, token names or backticks (those belong in `reference`). The viewer shows it as the one-line summary on a collapsed card, and falls back to the first sentence of `issue` when it is missing.
 - `element` is required; `region` is optional. `region` is normalised to the screenshot (0 to 1, origin top-left) so it survives downscaling. Omit it rather than guess.
 - Do not include `id`. The orchestrator assigns it.
 
@@ -162,5 +164,5 @@ Absent id = undecided.
 1. Each reviewer response parses as JSON and matches the shapes above; retry that reviewer once on failure, then record a `reviews` entry with `failed: true`, `verdict: "issues"`, no findings and a `summary` stating the reviewer failed. The viewer shows such a reviewer as "Failed", not as a clean or empty review.
 2. Reject or repair: unknown enum values, missing `issue`, `fix`, `reference` or `element`, more than 8 findings (keep the highest priority).
 3. Clamp `region` values into 0 to 1; drop `region` if `w` or `h` is 0.
-4. Strip any markdown or HTML from `title` and `element` (the viewer renders them as text).
+4. Strip any markdown or HTML from `title`, `element` and `impact` (the viewer renders them as text). Truncate `impact` to 160 characters at a word boundary and drop it if empty. A missing `impact` is valid.
 5. Assign ids. Every story's `findingId` must exist.

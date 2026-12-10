@@ -50,6 +50,7 @@ You are comparing pixels to tokens by eye. Do not state exact hex or pixel value
 - Priority by impact on brand consistency and on the persona's goal: `P0` wrong or misleading brand or semantic use that confuses the goal (a destructive action styled as the primary brand action), `P1` clear off-system deviation on a prominent or repeated element, `P2` noticeable inconsistency, `P3` minor polish.
 - Do not assess usability heuristics or WCAG; other reviewers own those. If a deviation is also an accessibility problem, report the design deviation and leave the WCAG framing to the accessibility reviewer.
 - Do not repeat a point in `priorFindings` unless this step makes it worse.
+- `impact` = one plain sentence a non-specialist can read in a few seconds: what looks wrong or inconsistent to the user. No token names or backticks (those go in `reference`).
 - At most 8 findings, highest impact first.
 
 ## Output
@@ -67,6 +68,7 @@ Return one fenced `json` block and nothing else:
       "priority": "P0 | P1 | P2 | P3",
       "title": "Short label, under 80 characters",
       "issue": "What deviates from the DESIGN.md, and where",
+      "impact": "One plain-language sentence, under 140 characters, on what the user loses or risks",
       "fix": "Concrete change in DESIGN.md terms",
       "reference": "DESIGN.md components.button-primary",
       "confidence": "visual | needs-verification",
