@@ -150,7 +150,7 @@ check block 'bash .claude/hooks/test-guard.sh'
 check block 'bash /Users/gw/proj/.claude/hooks/test-guard.sh'
 check block 'node scripts/export-pdf.mjs artifacts/deck.html 2>&1'   # discovered 8th flip, not in the given 7
 
-# ------------------------------------------------------------ new allow cases (8): plugin-root forms
+# ------------------------------------------------------------ new allow cases (9): plugin-root forms
 check allow 'node "${CLAUDE_PLUGIN_ROOT}"/scripts/export-pdf.mjs artifacts/deck.html'
 check allow 'node "${CLAUDE_PLUGIN_ROOT}"/scripts/export-pdf.mjs "artifacts/deck.html" "artifacts/deck.pdf"'
 check allow 'node "${CLAUDE_PLUGIN_ROOT}"/scripts/export-pptx.mjs "artifacts/deck v2.html" out.pptx'
@@ -163,10 +163,12 @@ check allow 'node "${CLAUDE_PLUGIN_ROOT}"/scripts/make-assets-index.mjs'
 check block 'node --check "${CLAUDE_PLUGIN_ROOT}"/scripts/export-pdf.mjs'
 check allow 'cp "${CLAUDE_PLUGIN_ROOT}"/starters/deck_stage.js artifacts/'
 check allow 'cp "${CLAUDE_PLUGIN_ROOT}"/starters/animations.jsx artifacts/proto/'
+check allow 'cp "${CLAUDE_PLUGIN_ROOT}"/starters/review_viewer.html artifacts/ux-review/x/review.html'
+check block 'cp "${CLAUDE_PLUGIN_ROOT}"/starters/review_viewer.html.sh artifacts/'
 check allow 'bash "${CLAUDE_PLUGIN_ROOT}"/hooks/test-guard.sh'
 check allow 'node "${CLAUDE_PLUGIN_ROOT}"/scripts/export-pdf.mjs artifacts/deck.html 2>&1'
 
-# ------------------------------------------------------------ new block cases (10): plugin-root misuse
+# ------------------------------------------------------------ new block cases (11): plugin-root misuse
 check block 'node "${CLAUDE_PLUGIN_ROOT}"/scripts/other.mjs'
 check block 'cp artifacts/deck.html "${CLAUDE_PLUGIN_ROOT}"/starters/deck_stage.js'
 check block 'cp "${CLAUDE_PLUGIN_ROOT}"/starters/deck_stage.js "${CLAUDE_PLUGIN_ROOT}"/scripts/x.mjs'
@@ -585,6 +587,59 @@ bcheck block mcp__chrome-devtools__evaluate_script '{"pageId":1,"function":"() =
 bcheck block mcp__chrome-devtools__evaluate_script '{"pageId":1,"function":"() => new Function(\"return 1\")()"}'
 bcheck block mcp__chrome-devtools__evaluate_script '{"pageId":1,"function":"() => document.title","filePath":"/Users/gw/.zshrc"}'
 bcheck block mcp__chrome-devtools__evaluate_script '{"pageId":1,"function":"() => document.title","filePath":"artifacts/out.json"}'
+# ---- review-origin allowlist: CLAUDE_REVIEW_ORIGINS only (default: unchanged)
+unset CLAUDE_REVIEW_ORIGINS
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test/app"}'
+
+export CLAUDE_REVIEW_ORIGINS="https://dev.example.test"
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test/app?x=1"}'
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test:443/app"}'
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://DEV.example.test/"}'
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test./app"}'
+bcheck allow mcp__chrome-devtools__new_page '{"url":"https://dev.example.test/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test.attacker.example/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test@attacker.example/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test:8443/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"http://dev.example.test/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://other.example.test/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://attacker.example/?u=dev.example.test"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test:abc/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test/","initScript":"1"}'
+
+# separators: commas, spaces and newlines, with blank entries
+export CLAUDE_REVIEW_ORIGINS="https://a.example.test,, https://b.example.test  https://c.example.test"
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://a.example.test/"}'
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://b.example.test/"}'
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://c.example.test/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://d.example.test/"}'
+
+# a trailing dot in the allowlist entry still matches
+export CLAUDE_REVIEW_ORIGINS="https://dev.example.test."
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test/"}'
+
+# malformed entries are ignored, never widened
+export CLAUDE_REVIEW_ORIGINS="*.example.test, https://dev.example.test/some/path"
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://a.example.test/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test/"}'
+
+# plain http is refused for non-loopback hosts, even when listed
+export CLAUDE_REVIEW_ORIGINS="http://staging.example.test"
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"http://staging.example.test/"}'
+
+# private, link-local and metadata addresses are refused, even over https
+export CLAUDE_REVIEW_ORIGINS="http://169.254.169.254 https://169.254.169.254 https://10.0.0.5 https://192.168.1.10 https://172.16.0.1"
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"http://169.254.169.254/latest/meta-data/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://169.254.169.254/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://10.0.0.5/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://192.168.1.10/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://172.16.0.1/"}'
+
+# loopback http is allowed when listed (a locally hosted app on another port)
+export CLAUDE_REVIEW_ORIGINS="http://localhost:3000"
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"http://localhost:3000/login"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"http://localhost:3001/"}'
+unset CLAUDE_REVIEW_ORIGINS
+
 # 2026-11 review X-03: every chrome-devtools tool that writes a file, and upload_file
 bcheck allow mcp__chrome-devtools__take_screenshot '{"filePath":".claude/last-preview.png"}'
 bcheck allow mcp__chrome-devtools__take_snapshot '{"filePath":".claude/last-snapshot.txt"}'
