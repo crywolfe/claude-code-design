@@ -1,0 +1,251 @@
+<!doctype html>
+<!--
+  Quick guide for a UX adversarial review report (static page, no JavaScript).
+
+  Usage (done by the ux-adversarial-review skill, Phase 6):
+    1. Copy this file to artifacts/ux-review/<session>/quick-guide.html
+    2. Copy the folder starters/quick-guide/ (the screenshots) next to it as artifacts/ux-review/<session>/quick-guide/
+    review.html links to quick-guide.html from the sidebar and the More menu. The page also works if the
+    screenshots are missing: every figure has a text description.
+
+  Styling follows the same DESIGN2.md tokens as review_viewer.html.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick guide - UX Adversarial Review Report</title>
+<meta name="description" content="How to read a UX adversarial review report: start with the general recommendations, work through the steps, agree or dismiss findings, then generate developer stories.">
+<link rel="icon" href="data:,">
+<style>
+:root{
+  color-scheme: light;
+  --primary-700:#cc3e00; --primary-800:#b33600; --on-primary:#ffffff;
+  --secondary:#41395f; --accent:#3eb1c8;
+  --surface:#ffffff; --surface-input:#f3f3f3; --border:#e6e6e6;
+  --on-surface:#101010; --on-surface-muted:#585858;
+  --status-success-strong:#166534; --status-neutral-tint:#ecedef;
+  --font-ui:"Neue Haas Unica","Helvetica Neue",Arial,sans-serif;
+  --font-mono:Menlo,"Courier New",monospace;
+  --r-surface:4px; --r-soft:8px; --r-pill:9999px;
+  --bg:var(--surface-input); --ink:var(--on-surface); --ink-2:var(--on-surface-muted);
+  --line:var(--border); --brand:var(--secondary);
+  --brand-soft:color-mix(in srgb,var(--secondary) 10%,#fff);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.55 var(--font-ui)}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:var(--brand)}
+:focus-visible{outline:2px solid var(--primary-700);outline-offset:2px}
+.skip{position:absolute;left:.5rem;top:-4rem;z-index:100;background:var(--primary-700);color:#fff;padding:.5rem .75rem;border-radius:var(--r-pill)}
+.skip:focus{top:.5rem}
+
+.bar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;padding:.6rem 1rem;background:var(--secondary);color:#fff}
+.bar strong{font-size:1.125rem}
+.btn{display:inline-flex;align-items:center;min-height:2.75rem;padding:.4rem 1rem;border:1px solid #fff;border-radius:var(--r-pill);color:#fff;text-decoration:none;font-weight:500;font-size:.875rem}
+.btn:hover{background:rgb(255 255 255 / .14)}
+
+.wrap{max-width:68rem;margin:0 auto;padding:1.5rem 1rem 4rem;display:grid;gap:1.5rem}
+@media (min-width:64rem){
+  .wrap{grid-template-columns:13rem minmax(0,1fr);align-items:start}
+  .toc{position:sticky;top:5rem}
+}
+.toc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-surface);padding:.75rem 1rem}
+.toc h2{font-size:.875rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2);margin-bottom:.5rem}
+.toc ol{display:grid;gap:.15rem}
+.toc a{display:block;padding:.4rem .25rem;text-decoration:none;font-weight:500;border-radius:var(--r-surface)}
+.toc a:hover{background:var(--brand-soft)}
+main{display:grid;gap:1.5rem;min-width:0}
+.hero{display:grid;gap:.6rem}
+.hero h1{font-size:1.75rem;line-height:1.2;font-weight:600}
+.lede{max-width:65ch;color:var(--ink)}
+.flow{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.25rem}
+.flow li{display:flex;align-items:center;gap:.5rem}
+.flow a{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:.3rem .9rem .3rem .4rem;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface);text-decoration:none;font-weight:600;color:var(--ink)}
+.flow a:hover{background:var(--brand-soft)}
+.flow .arrow{color:var(--ink-2)}
+.num{display:inline-grid;place-items:center;flex:none;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--secondary);color:#fff;font-size:.875rem;font-weight:700;line-height:1}
+
+.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-surface);padding:1.25rem;display:grid;gap:1rem;scroll-margin-top:5rem}
+.step > h2{display:flex;align-items:center;gap:.6rem;font-size:1.375rem;font-weight:600;line-height:1.25}
+.step > h2 .num{width:2rem;height:2rem;font-size:1rem}
+.cols{display:grid;gap:1rem}
+/* wide screenshots sit on top at full width so they stay readable; the numbered notes follow in two columns.
+   The tall, narrow crop (step 3) sits beside its notes instead. */
+@media (min-width:56rem){
+  .points{grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1.75rem}
+  .cols.narrow-img{grid-template-columns:22rem minmax(0,1fr);align-items:start}
+  .cols.narrow-img .points{grid-template-columns:1fr}
+}
+figure{display:grid;gap:.5rem}
+.shot{position:relative;border:1px solid var(--line-strong,#585858);border-radius:var(--r-surface);overflow:hidden;background:var(--bg);line-height:0}
+.shot img{display:block;width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;border:2px solid #fff;background:var(--primary-700);color:#fff;font:700 .8125rem/1 var(--font-ui);box-shadow:0 1px 4px rgb(0 0 0 / .4)}
+figcaption{font-size:.875rem;color:var(--ink-2);line-height:1.4}
+.points{display:grid;gap:.75rem}
+.points li{display:grid;grid-template-columns:auto 1fr;gap:.6rem;align-items:start}
+.points .num{background:var(--primary-700);margin-top:.15rem}
+.points strong{display:block}
+.tip{border-left:0;background:var(--brand-soft);border:1px solid color-mix(in srgb,var(--secondary) 25%,#fff);border-radius:var(--r-soft);padding:.75rem 1rem;font-size:.9375rem}
+.tip strong{color:var(--brand)}
+kbd,.k{font:600 .875em var(--font-mono);background:var(--surface-input);border:1px solid var(--line);border-radius:var(--r-surface);padding:.05rem .35rem;white-space:nowrap}
+.tips{display:grid;gap:.75rem}
+.tips h2{font-size:1.375rem;font-weight:600}
+.tips ul{display:grid;gap:.6rem;list-style:disc;padding-left:1.25rem}
+.foot{font-size:.875rem;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<a class="skip" href="#guide">Skip to the guide</a>
+<header class="bar">
+  <strong>UX Adversarial Review Report: Quick guide</strong>
+  <a class="btn" href="review.html">Back to the review</a>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#general">1. General recommendations</a></li>
+      <li><a href="#steps">2. The steps</a></li>
+      <li><a href="#decide">3. Agree or dismiss</a></li>
+      <li><a href="#stories">4. Developer stories</a></li>
+      <li><a href="#tips">Tips</a></li>
+    </ol>
+  </nav>
+
+  <main id="guide" tabindex="-1">
+    <section class="hero" aria-labelledby="top">
+      <h1 id="top">How to read this report</h1>
+      <p class="lede">The report is a review of a journey through a product, by three reviewers. You are not expected to read everything. Work through it in four stages: start with the big picture, check the steps that matter, decide what to act on, then turn your decisions into stories for the team.</p>
+      <ol class="flow" aria-label="The four stages">
+        <li><a href="#general"><span class="num">1</span>General recommendations</a><span class="arrow" aria-hidden="true">&rarr;</span></li>
+        <li><a href="#steps"><span class="num">2</span>The steps</a><span class="arrow" aria-hidden="true">&rarr;</span></li>
+        <li><a href="#decide"><span class="num">3</span>Agree or dismiss</a><span class="arrow" aria-hidden="true">&rarr;</span></li>
+        <li><a href="#stories"><span class="num">4</span>Developer stories</a></li>
+      </ol>
+    </section>
+
+    <!-- 1 -->
+    <section class="step" id="general" aria-labelledby="h-general">
+      <h2 id="h-general"><span class="num">1</span>Start with the general recommendations</h2>
+      <div class="cols">
+        <figure>
+          <div class="shot">
+            <img src="quick-guide/guide-1-general.png" alt="The General recommendations page. The step list is on the left, a short summary and the counts of P0 and P1 findings are at the top, the Review Inputs panel and the priority filter sit below, and recommendation cards fill the right.">
+            <span class="pin" style="left:20%;top:31%" aria-hidden="true">1</span>
+            <span class="pin" style="left:48%;top:22%" aria-hidden="true">2</span>
+            <span class="pin" style="left:48.5%;top:31%" aria-hidden="true">3</span>
+            <span class="pin" style="left:87%;top:30.5%" aria-hidden="true">4</span>
+            <span class="pin" style="left:51.5%;top:62%" aria-hidden="true">5</span>
+            <span class="pin" style="left:23%;top:95.5%" aria-hidden="true">6</span>
+          </div>
+          <figcaption>The General recommendations page, as it first opens.</figcaption>
+        </figure>
+        <ol class="points">
+          <li><span class="num" aria-hidden="true">1</span><p><strong>The step list</strong>General recommendations come first. The steps follow in the order the reviewers walked them.</p></li>
+          <li><span class="num" aria-hidden="true">2</span><p><strong>The summary and counts</strong>Read the short summary, then use the "Across the report" buttons to jump straight to the P0 (blocker) and P1 (high) recommendations.</p></li>
+          <li><span class="num" aria-hidden="true">3</span><p><strong>Review Inputs</strong>Who the review was for, their goal and the device used. Open it if you want the context behind the findings.</p></li>
+          <li><span class="num" aria-hidden="true">4</span><p><strong>The priority filter</strong>The report opens on the most critical items (P0 and P1) only. Press <span class="k">Show all</span> to see everything.</p></li>
+          <li><span class="num" aria-hidden="true">5</span><p><strong>The cards</strong>Each card has a title and a one-line impact. Open <span class="k">Details</span> for the issue, the suggested fix and how sure the reviewer is.</p></li>
+          <li><span class="num" aria-hidden="true">6</span><p><strong>This guide</strong>Open it again at any time from the bottom of the step list, or from the <span class="k">More</span> menu.</p></li>
+        </ol>
+      </div>
+      <p class="tip"><strong>Why start here:</strong> general recommendations pull together problems that repeat across several steps, so they usually cover most of what matters.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="step" id="steps" aria-labelledby="h-steps">
+      <h2 id="h-steps"><span class="num">2</span>Then look at the steps</h2>
+      <div class="cols">
+        <figure>
+          <div class="shot">
+            <img src="quick-guide/guide-2-step.png" alt="A step page. The screenshot of the product at that step is on the left with numbered markers on it, and the findings for one reviewer are listed on the right under three reviewer tabs.">
+            <span class="pin" style="left:23%;top:36%" aria-hidden="true">1</span>
+            <span class="pin" style="left:31%;top:50%" aria-hidden="true">2</span>
+            <span class="pin" style="left:77%;top:29%" aria-hidden="true">3</span>
+            <span class="pin" style="left:96.5%;top:40.5%" aria-hidden="true">4</span>
+            <span class="pin" style="left:61.5%;top:58%" aria-hidden="true">5</span>
+            <span class="pin" style="left:41.5%;top:95%" aria-hidden="true">6</span>
+          </div>
+          <figcaption>A step page: the screenshot with markers on the left, the findings on the right.</figcaption>
+        </figure>
+        <ol class="points">
+          <li><span class="num" aria-hidden="true">1</span><p><strong>Pick a step</strong>Choose a step in the list. Each one shows how many findings it has and how many you have decided.</p></li>
+          <li><span class="num" aria-hidden="true">2</span><p><strong>The screenshot</strong>What the reviewers saw. Numbered markers show where each finding is, and match the "Marker" label on the cards.</p></li>
+          <li><span class="num" aria-hidden="true">3</span><p><strong>Reviewer tabs</strong>Uriel checks usability, Andy checks accessibility, and Darlene checks the design system when one was provided. Each tab has its own findings.</p></li>
+          <li><span class="num" aria-hidden="true">4</span><p><strong>The same filter</strong>The priority filter you set earlier still applies, so you see the critical findings for this step first.</p></li>
+          <li><span class="num" aria-hidden="true">5</span><p><strong>Findings</strong>Read the one-liner, open <span class="k">Details</span> if you need more, and decide.</p></li>
+          <li><span class="num" aria-hidden="true">6</span><p><strong>Move on</strong>Use the Previous and Next buttons, or pick another step from the list.</p></li>
+        </ol>
+      </div>
+      <p class="tip"><strong>Good to know:</strong> findings already covered by a general recommendation are folded away under "Covered by general recommendations", so you do not decide on the same problem twice.</p>
+    </section>
+
+    <!-- 3 -->
+    <section class="step" id="decide" aria-labelledby="h-decide">
+      <h2 id="h-decide"><span class="num">3</span>Agree or dismiss each finding</h2>
+      <div class="cols narrow-img">
+        <figure>
+          <div class="shot">
+            <img src="quick-guide/guide-3-decide.png" alt="The findings panel for one reviewer. A finding card has Agree and Dismiss buttons and a status word. Above the cards are the priority filter, a bulk agree button and a Reset decisions button.">
+            <span class="pin" style="left:58%;top:45.2%" aria-hidden="true">1</span>
+            <span class="pin" style="left:5%;top:75%" aria-hidden="true">2</span>
+            <span class="pin" style="left:37%;top:75%" aria-hidden="true">3</span>
+            <span class="pin" style="left:46%;top:52%" aria-hidden="true">4</span>
+          </div>
+          <figcaption>The findings panel after one finding has been agreed.</figcaption>
+        </figure>
+        <ol class="points">
+          <li><span class="num" aria-hidden="true">1</span><p><strong>Agree to several at once</strong>The bulk button names exactly what it will change. You are asked to confirm first.</p></li>
+          <li><span class="num" aria-hidden="true">2</span><p><strong>Agree</strong>Use this when you want the team to act on the finding. The card turns green and its story will be written.</p></li>
+          <li><span class="num" aria-hidden="true">3</span><p><strong>Dismiss</strong>Use this when the finding is not relevant or you will not act on it. Dismissed findings are left out of the stories.</p></li>
+          <li><span class="num" aria-hidden="true">4</span><p><strong>Reset decisions</strong>Appears once you have decided something on the tab you are viewing. It sets those decisions back to undecided, after you confirm.</p></li>
+        </ol>
+      </div>
+      <p class="tip"><strong>Changed your mind?</strong> Press the same button again to undo a single decision. Your choices are saved in this browser, so you can close the report and come back to it.</p>
+    </section>
+
+    <!-- 4 -->
+    <section class="step" id="stories" aria-labelledby="h-stories">
+      <h2 id="h-stories"><span class="num">4</span>Generate the developer stories</h2>
+      <div class="cols">
+        <figure>
+          <div class="shot">
+            <img src="quick-guide/guide-4-stories.png" alt="The Developer stories page. A list of agreed findings is on the left. The selected story is shown on the right with Copy markdown and Download buttons and a Preview and Markdown switch.">
+            <span class="pin" style="left:88%;top:8%" aria-hidden="true">1</span>
+            <span class="pin" style="left:24%;top:30%" aria-hidden="true">2</span>
+            <span class="pin" style="left:52%;top:28.5%" aria-hidden="true">3</span>
+            <span class="pin" style="left:74.5%;top:39.5%" aria-hidden="true">4</span>
+            <span class="pin" style="left:29.5%;top:14.5%" aria-hidden="true">5</span>
+          </div>
+          <figcaption>The Developer stories page, with one agreed finding.</figcaption>
+        </figure>
+        <ol class="points">
+          <li><span class="num" aria-hidden="true">1</span><p><strong>Generate Developer Stories</strong>Available in the top bar once you have agreed with at least one finding. The number shows how many stories you will get.</p></li>
+          <li><span class="num" aria-hidden="true">2</span><p><strong>The list</strong>One story for every finding you agreed with. Select one to read it.</p></li>
+          <li><span class="num" aria-hidden="true">3</span><p><strong>Copy or download</strong>Copy a story as Markdown, or download it as a file, ready to paste into your team's backlog.</p></li>
+          <li><span class="num" aria-hidden="true">4</span><p><strong>Preview or edit</strong>Switch to the Markdown view to adjust the wording. Your edits are kept, and you can reset a story to the original.</p></li>
+          <li><span class="num" aria-hidden="true">5</span><p><strong>All stories at once</strong>Copy them all, or download them as a single file. Use "Back to review" to keep deciding.</p></li>
+        </ol>
+      </div>
+      <p class="tip"><strong>Before you generate:</strong> findings you have not decided on are left out. The report tells you how many before it continues.</p>
+    </section>
+
+    <section class="step tips" id="tips" aria-labelledby="h-tips">
+      <h2 id="h-tips">Tips</h2>
+      <ul>
+        <li><strong>Seeing too little?</strong> The report opens on P0 and P1 findings only. Press <span class="k">Show all</span> to include medium and low priority items.</li>
+        <li><strong>"Needs verification":</strong> the reviewer looked at a screenshot and could not confirm the problem. Check it in the live product before acting on it.</li>
+        <li><strong>Saving and sharing your decisions:</strong> open <span class="k">More</span> to export your decisions as a file, import them on another computer, or clear them all.</li>
+        <li><strong>Keyboard:</strong> every control can be reached with <kbd>Tab</kbd> and used with <kbd>Enter</kbd> or <kbd>Space</kbd>. <kbd>Esc</kbd> closes a dialog.</li>
+        <li><strong>Screenshots may show real data.</strong> Keep this report inside your team unless you have checked what is in them.</li>
+      </ul>
+      <p class="foot">This guide is a static page. It does not change when you make decisions in the review.</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

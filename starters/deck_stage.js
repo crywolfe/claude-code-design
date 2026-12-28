@@ -67,11 +67,23 @@
             height: ${h}px;
             box-sizing: border-box;
             overflow: hidden;
+            position: relative;
           }
           /* Hide non-active with !important so light-DOM styles
              on the section itself can still define display type (flex, grid, etc.)
-             on the active one. */
-          ::slotted(section:not(.active)) { display: none !important; }
+             on the active one. Screen only: an !important rule inside the shadow
+             root beats every light-DOM rule, so the global print stylesheet could
+             never show the other slides and a PDF export came out as one page. */
+          @media not print {
+            ::slotted(section:not(.active)) { display: none !important; }
+          }
+          /* Print: stack every slide at natural size so the global print
+             stylesheet's break-after rules yield one page per section. */
+          @media print {
+            :host, :host([noscale]) { width: ${w}px; height: auto; overflow: visible; background: transparent; }
+            .deck-canvas { position: static; height: auto; transform: none !important; }
+            .deck-overlay, .deck-nav-hit { display: none !important; }
+          }
           .deck-overlay {
             position: fixed;
             bottom: 16px; right: 20px;
@@ -129,6 +141,10 @@
 
       // Allow external seek via postMessage
       this._onMessage = (e) => {
+        // Same-origin only. On file:// every page reports origin 'null'; on http:// (the /serve
+        // server) 'null' would be a sandboxed iframe, so it is only accepted for file:// pages.
+        const sameOrigin = window.location.protocol === 'file:' ? e.origin === 'null' : e.origin === window.location.origin;
+        if (!sameOrigin) return;
         if (!e.data || typeof e.data !== 'object') return;
         if (typeof e.data.seekSlide === 'number') this.goToSlide(e.data.seekSlide);
       };
@@ -256,7 +272,7 @@
       const note = this._getSpeakerNote(this._current);
       const payload = { slideIndexChanged: this._current };
       if (note) payload.note = note;
-      try { window.postMessage(payload, '*'); } catch {}
+      try { window.postMessage(payload, window.location.protocol === 'file:' ? '*' : window.location.origin); } catch {}
     }
 
     _getSpeakerNote(idx) {

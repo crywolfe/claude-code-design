@@ -2,7 +2,7 @@
 name: export-pptx
 description: Export an HTML deck to PPTX via per-slide screenshots. Requires Node + pptxgenjs + puppeteer (run /doctor first).
 argument-hint: <deck.html> [output.pptx]
-allowed-tools: Read Write Bash(node:*) Bash(realpath:*) Bash(mkdir:*) Bash(which:*) Bash(stat:*) Bash(ls:*)
+allowed-tools: Read Write Bash(node scripts/export-pptx.mjs:*) Bash(node --version) Bash(realpath:*) Bash(mkdir -p artifacts:*) Bash(which:*) Bash(test:*) Bash(stat:*) Bash(ls:*)
 ---
 
 # Export PPTX
@@ -11,12 +11,8 @@ Screenshot-based PPTX export — each `<section>` inside `<deck-stage>` becomes 
 
 ## Preflight
 
-1. `Bash(which node)` — if missing, tell user to install Node 20+
-2. Check `package.json` has `pptxgenjs` + `puppeteer` — if not, run:
-   ```
-   Bash(npm install -D pptxgenjs puppeteer)
-   ```
-   (or tell user to run `/doctor` first)
+1. `Bash(node --version)` — if it fails, tell user to install Node 20+ (`which node` is blocked by the guard)
+2. `Bash(ls -d node_modules/pptxgenjs)` and `Bash(ls -d node_modules/puppeteer)` — if either prints `No such file or directory`, tell the user to run `npm install -D pptxgenjs@4.0.1 puppeteer@24.41.0` in a separate shell (or `/doctor`), and stop. Never run `npm` from this skill. Do not use `test -d`: it prints nothing on failure and the exit code is not visible in the tool result, so a missing install reads as a pass.
 
 ## Steps
 
@@ -33,7 +29,7 @@ Screenshot-based PPTX export — each `<section>` inside `<deck-stage>` becomes 
 
 ## Script dependencies
 
-`scripts/export-pptx.mjs` must exist. If missing, create it (see template in spec §4.5 or ask user to run `/doctor`).
+`scripts/export-pptx.mjs` is versioned. If it is missing, restore it from git — do not rewrite it, and never run `node` with anything other than that script. The script launches Chromium without `--no-sandbox` and blocks every outbound request except the artifact's own directory over `file://`, `data:`, `blob:`, `https://unpkg.com/` and Google Fonts. A deck that loads `../starters/deck_stage.js` instead of a copy beside the HTML exports with the stage script blocked; `make-deck` copies the starter next to the deck for this reason.
 
 ## What the script does
 

@@ -2,7 +2,7 @@
 name: make-deck
 description: Build an HTML slide deck (1920×1080, keyboard nav, exportable) when user asks for a presentation, pitch deck, slides, or keynote. Uses deck_stage.js starter and Claude Design taste rules.
 argument-hint: <brief or topic>
-allowed-tools: Read Write Edit Glob Grep Bash(cp:*) Bash(open:*) Bash(mkdir:*) Bash(realpath:*) mcp__chrome-devtools__*
+allowed-tools: Read Write Edit Glob Grep Bash(cp starters/:*) Bash(cp artifacts/:*) Bash(mkdir -p artifacts:*) Bash(ls design-systems:*) Bash(open file://:*) Bash(open http://127.0.0.1:*) Bash(xdg-open file://:*) Bash(xdg-open http://127.0.0.1:*) Bash(realpath:*) mcp__chrome-devtools__navigate_page mcp__chrome-devtools__take_screenshot mcp__chrome-devtools__take_snapshot mcp__chrome-devtools__list_console_messages mcp__chrome-devtools__evaluate_script
 ---
 
 # Make a Deck
@@ -15,22 +15,21 @@ Before asking design questions, detect context **silently** via auto-checks. Onl
 
 ### Auto-detect (no user input)
 1. `Read .claude/design-tokens.json` — project tokens, if exist → load
-2. `Bash(ls ~/.claude/design-systems/ 2>/dev/null)` — org-level registry. If the brief mentions a brand name matching a folder → auto-apply it (e.g. brief "Acme deck" + `~/.claude/design-systems/acme/` → use Acme)
+2. `Bash(ls design-systems/ 2>/dev/null)` — project-local registry. If the brief mentions a brand name matching a folder (e.g. brief "Acme deck" + `design-systems/acme/`), say "Found design system acme in the registry. Apply it?" and wait. Never auto-apply.
 3. `Glob **/tailwind.config.* **/theme.{ts,js,json} **/tokens.{css,scss} **/_variables.*` at project root — if found, note "codebase detected" and `Read` them
-4. Scan user message/attachments for:
-   - GitHub URL → invoke `Skill: ingest-github` first
-   - Figma URL → invoke `Skill: ingest-figma` first
-   - Image attachment → invoke `Skill: ingest-screenshot` first
-   - `.md` / `.txt` / `.pdf` file attached → `Read` it (may contain brand refs or content)
+4. Scan user message/attachments for external references: GitHub URL → `ingest-github`, Figma URL → `ingest-figma`,
+   image path → `ingest-screenshot`, `.pptx` / `.docx` / `.xlsx` / `.pdf` path → `ingest-document`, `.md` / `.txt` → `Read`.
+   Do NOT invoke any ingest skill automatically. List what was found and ask one
+   `AskUserQuestion`: "Ingest <X>? (yes / no)". Only invoke the matching ingest skill (or `Read` the document) on an explicit yes.
 
 ### One-question fallback (only if nothing detected)
 If no context found after auto-detect, use `AskUserQuestion` with **a single question**, text-options:
-- **Use existing design system** — list names from `~/.claude/design-systems/` (if any)
+- **Use existing design system** — list names from `design-systems/` (if any)
 - **From codebase** — "paste a local path or github URL"
 - **From screenshot** — "attach an image"
 - **From Figma** — "paste a figma URL (needs FIGMA_TOKEN)"
-- **No context** — invoke `Skill: frontend-design` for aesthetic-from-scratch
-- **Decide for me** — Claude picks frontend-design
+- **No context** — invoke `Skill: frontend-design` for aesthetic-from-scratch if it is installed; otherwise proceed with the taste rules in `CLAUDE.md`
+- **Decide for me** — Claude picks frontend-design (same fallback: taste rules in `CLAUDE.md` when the skill is absent)
 
 Report what was found/chosen in one line: "Using <context>. Proceeding…"
 
@@ -75,13 +74,13 @@ Using context gathered in Phase 0, commit to a visual system up front:
 - Section-header layout, title layout, image layout
 - Max 1-2 background colors across the deck
 - Font hierarchy (display / H1 / body / caption)
-- Palette (pull from loaded tokens, or generated via `Skill: frontend-design`)
+- Palette (pull from loaded tokens, or generated via `Skill: frontend-design` when installed, else from the `CLAUDE.md` taste rules)
 
 Vocalize the system in one paragraph before writing slides.
 
 ## Phase 3 — Build
 
-1. Create `artifacts/<slug>.html` with shell:
+1. Create `artifacts/<slug>.html` with shell (`<slug>` = kebab-case of the deck's topic only, e.g. "history of butter" → `history-of-butter`; audience, style and length words in the brief never enter the filename):
    ```html
    <!doctype html>
    <html lang="en">
@@ -99,7 +98,7 @@ Vocalize the system in one paragraph before writing slides.
    </body>
    </html>
    ```
-2. `Bash(cp starters/deck_stage.js "$(dirname <html>)/")` — copy starter into the **same dir as the HTML** (important for nested paths like `artifacts/foo/deck.html`)
+2. `Bash(cp starters/deck_stage.js artifacts/<dir-of-html>/)` — copy starter into the **same dir as the HTML**, spelling the directory out literally (important for nested paths like `artifacts/foo/deck.html`; no `$(dirname …)` — the bash guard rejects command substitution)
 3. Write all slides in one pass. Rules:
    - NO title-only slide as slide 1 (jump into content)
    - Text ≥ 24px on 1920×1080

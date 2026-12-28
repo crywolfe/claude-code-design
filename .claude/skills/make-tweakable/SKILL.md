@@ -2,7 +2,7 @@
 name: make-tweakable
 description: Add an in-artifact floating Tweaks panel that lets the user adjust colors, fonts, spacing, layout variants live in the preview. Persists via claude-pipe pattern (pending.yaml + apply-tweaks skill).
 argument-hint: <html-path> [keys to expose]
-allowed-tools: Read Write Edit Glob Grep Bash(mkdir:*) mcp__chrome-devtools__*
+allowed-tools: Read Write Edit Glob Grep Bash(mkdir -p artifacts:*) mcp__chrome-devtools__navigate_page mcp__chrome-devtools__take_screenshot mcp__chrome-devtools__take_snapshot mcp__chrome-devtools__list_console_messages
 ---
 
 # Make Tweakable
@@ -41,17 +41,26 @@ For each key, find hard-coded values in the HTML and replace with `var(--tweak-k
 }
 ```
 
-Add schema block:
+Add schema block. This is the typed-editor declaration (Claude Design's `data-props` idea): every key states its control type, bounds, label and group, so the panel — and `/apply-tweaks` validation — need no guessing:
 ```html
 <script id="__tweak_schema" type="application/json">
 {
-  "primaryColor": { "type": "color", "default": "#D97757" },
-  "fontSize": { "type": "number", "default": 16, "min": 12, "max": 32, "step": 1, "unit": "px" },
-  "density": { "type": "number", "default": 1, "min": 0.75, "max": 1.5, "step": 0.05 },
-  "dark": { "type": "boolean", "default": false }
+  "primaryColor": { "type": "color",   "default": "#D97757", "label": "Primary",   "group": "Colors" },
+  "fontSize":     { "type": "number",  "default": 16, "min": 12, "max": 32, "step": 1, "unit": "px", "label": "Base size", "group": "Type" },
+  "density":      { "type": "number",  "default": 1, "min": 0.75, "max": 1.5, "step": 0.05, "label": "Density", "group": "Layout" },
+  "layout":       { "type": "enum",    "default": "grid", "options": ["grid", "list", "cards"], "label": "Layout", "group": "Layout" },
+  "headline":     { "type": "string",  "default": "Ship faster", "maxLength": 60, "label": "Headline", "group": "Copy", "target": "[data-tweak=\"headline\"]" },
+  "dark":         { "type": "boolean", "default": false, "label": "Dark mode", "group": "Colors" }
 }
 </script>
 ```
+
+Types and how they apply:
+- `color` / `number` / `boolean` → CSS variable `--tweak-<key>` (boolean also toggles class `tweak-<key>` on `<html>`)
+- `enum` → `data-tweak-<key>="<value>"` attribute on `<html>`; style variants with `html[data-tweak-layout="list"] .grid { … }`
+- `string` → text content of every element matching `target` (default `[data-tweak="<key>"]`); the element also carries `data-props='{"headline":"string"}'` so a reader of the HTML sees which props it consumes
+
+Mark elements whose copy or variant is tweakable with `data-tweak="<key>"`. Keep `group` to 3–4 groups; the panel renders one collapsible section per group.
 
 ## Phase 3 — Inject Tweaks panel
 
@@ -65,8 +74,12 @@ Append before `</body>`:
   const schema = JSON.parse(schemaEl.textContent);
   const values = Object.fromEntries(Object.entries(schema).map(([k, v]) => [k, v.default]));
 
-  // Restore from localStorage for in-browser state
-  const lsKey = '__tweaks_' + location.pathname;
+  // Restore from localStorage for in-browser state. The key includes a hash of the schema
+  // text: once /apply-tweaks edits the file (and its schema defaults), the hash changes and
+  // stale in-browser values from the previous schema are ignored instead of overriding the
+  // on-disk values.
+  const schemaHash = Array.from(schemaEl.textContent).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+  const lsKey = '__tweaks_' + location.pathname + '_' + schemaHash;
   try { Object.assign(values, JSON.parse(localStorage.getItem(lsKey) || '{}')); } catch {}
 
   const panel = document.createElement('div');
@@ -81,15 +94,21 @@ Append before `</body>`:
     box-shadow: 0 8px 24px rgba(0,0,0,0.12);
   `;
 
-  const applyValues = () => {
+  // `persist` is true only for user edits: the initial call must not write the schema
+  // defaults into localStorage, or they would come back as inline styles on every load.
+  const applyValues = (persist = false) => {
     const root = document.documentElement;
     for (const [k, v] of Object.entries(values)) {
       const meta = schema[k];
-      if (meta.type === 'color' || meta.type === 'string') root.style.setProperty('--tweak-' + k, v);
+      if (meta.type === 'color') root.style.setProperty('--tweak-' + k, v);
       else if (meta.type === 'number') root.style.setProperty('--tweak-' + k, v + (meta.unit || ''));
       else if (meta.type === 'boolean') root.classList.toggle('tweak-' + k, !!v);
+      else if (meta.type === 'enum') root.setAttribute('data-tweak-' + k, v);
+      else if (meta.type === 'string') {
+        for (const el of document.querySelectorAll(meta.target || '[data-tweak="' + k + '"]')) el.textContent = v;
+      }
     }
-    try { localStorage.setItem(lsKey, JSON.stringify(values)); } catch {}
+    if (persist) { try { localStorage.setItem(lsKey, JSON.stringify(values)); } catch {} }
   };
 
   const header = document.createElement('div');
@@ -97,16 +116,39 @@ Append before `</body>`:
   header.innerHTML = `<span>Tweaks</span><span style="opacity:0.5;font-weight:400;font-size:11px">Shift+T to toggle</span>`;
   panel.appendChild(header);
 
+  let lastGroup = null;
   for (const [key, meta] of Object.entries(schema)) {
+    const group = meta.group || 'General';
+    if (group !== lastGroup) {
+      const h = document.createElement('div');
+      h.textContent = group;
+      h.style.cssText = 'font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.5;margin:12px 0 4px';
+      panel.appendChild(h);
+      lastGroup = group;
+    }
     const row = document.createElement('label');
     row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0';
     const label = document.createElement('span');
-    label.textContent = key;
+    label.textContent = meta.label || key;
+    label.title = key;
     label.style.cssText = 'font-family:ui-monospace,Menlo;font-size:11px;opacity:0.7';
     row.appendChild(label);
 
     let input;
-    if (meta.type === 'color') {
+    if (meta.type === 'enum') {
+      input = document.createElement('select');
+      for (const opt of meta.options || []) {
+        const o = document.createElement('option');
+        o.value = opt; o.textContent = opt; o.selected = opt === values[key];
+        input.appendChild(o);
+      }
+    } else if (meta.type === 'string') {
+      input = document.createElement('input');
+      input.type = 'text';
+      input.value = values[key];
+      if (meta.maxLength) input.maxLength = meta.maxLength;
+      input.style.width = '120px';
+    } else if (meta.type === 'color') {
       input = document.createElement('input');
       input.type = 'color';
       input.value = values[key];
@@ -128,7 +170,7 @@ Append before `</body>`:
     input.addEventListener('input', () => {
       values[key] = meta.type === 'boolean' ? input.checked :
                     meta.type === 'number' ? Number(input.value) : input.value;
-      applyValues();
+      applyValues(true);
       scheduleWrite();
     });
     row.appendChild(input);
@@ -225,6 +267,8 @@ Return to user: "Tweaks enabled. Press Shift+T in the preview to open. Click 'Li
 
 ## Phase 5 — Verify
 
-Run `/serve` (needed if artifact uses external `.jsx` starters), then `/done http://127.0.0.1:4567/<html-path>` → panel appears, Shift+T toggles, no console errors.
+Run `/serve` (needed if artifact uses external `.jsx` starters), then `/done http://127.0.0.1:4567/<path-relative-to-artifacts>` → panel appears, Shift+T toggles, no console errors.
+
+**Why the schema hash and the `persist` flag:** `/apply-tweaks` writes the new values into the CSS vars *and* the schema defaults. The panel re-applies its values as inline styles on `<html>` at load, which beat the stylesheet. Without the hash, values saved in localStorage under the old schema would keep overriding the edited file; without the flag, the first load would save the defaults and produce the same effect on the next reload.
 
 **Note on persistence:** File System Access API requires http origin (works on `file://` in Chrome >= 2024 but with caveats). Recommend always serving tweakable artifacts over http.

@@ -3,8 +3,8 @@ node_modules/
 
 # User work — not part of the tool itself
 artifacts/
-handoff/
-examples/
+/handoff/
+/examples/
 assets/thumbs/
 assets.html
 design-assets.json
@@ -12,11 +12,14 @@ dist/
 
 # Generated state from /done, /verify-artifact, /make-tweakable
 .claude/last-preview.png
-.claude/last-snapshot.json
+.claude/last-snapshot.txt
 .claude/verify-*.png
 .claude/design-tokens.json
 .claude/.serve.pid
 .claude/answers.json
+
+# Git worktrees created by Claude Code (each is its own checkout, never an embedded repo)
+.claude/worktrees/
 
 # Tweaks session state (contains per-session yaml)
 # (artifacts/tweaks/ is already covered by artifacts/)
@@ -26,8 +29,29 @@ dist/
 *.pdf
 *-standalone.html
 
-# Local project settings (may contain user-specific paths/permissions)
+# Local project settings (may contain user-specific paths/permissions — and "always allow" answers that
+# widen the committed deny list; review it periodically)
 .claude/settings.local.json
+.mcp.local.json
+
+# Project-local design-system registry (brand tokens are user data, not part of the tool)
+design-systems/
+
+# Ingested third-party content (already under artifacts/, listed explicitly on purpose)
+artifacts/ingested/
+
+# MCP server state (Serena keeps a per-machine project index here)
+.serena/
+
+# Eval run output is local-only: partial/invalid runs and reports embed contributor-specific
+# paths and usernames. Publish a curated summary instead if one is needed.
+plugin/evals/results/
+
+# Local audit trail written by the guard hooks (per-machine, may hold session ids)
+.claude/audit/
+
+# Python bytecode cache (e.g. from `python3 -m py_compile` on guard-browser.py)
+__pycache__/
 
 # OS / editor
 .DS_Store

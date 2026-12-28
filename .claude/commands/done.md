@@ -1,7 +1,7 @@
 ---
 description: End-of-turn handoff — preview, wait for ready, screenshot, snapshot DOM, sweep console, auto-register asset
 argument-hint: <html-path-or-url>
-allowed-tools: Bash(open:*) Bash(xdg-open:*) Bash(realpath:*) Bash(mkdir:*) Bash(sleep:*) Bash(ls:*) Bash(cat:*) Read Write Edit mcp__chrome-devtools__*
+allowed-tools: Bash(open file://:*) Bash(open http://127.0.0.1:*) Bash(xdg-open file://:*) Bash(xdg-open http://127.0.0.1:*) Bash(realpath:*) Bash(date:*) Bash(mkdir -p .claude) Bash(sleep:*) Read Write Edit mcp__chrome-devtools__navigate_page mcp__chrome-devtools__take_screenshot mcp__chrome-devtools__take_snapshot mcp__chrome-devtools__list_console_messages mcp__chrome-devtools__list_network_requests mcp__chrome-devtools__evaluate_script
 ---
 
 End-of-turn gate: make sure the artifact at `$0` opens cleanly, capture evidence, and register the asset so it shows up in `assets.html`.
@@ -29,10 +29,12 @@ End-of-turn gate: make sure the artifact at `$0` opens cleanly, capture evidence
 3. Take screenshot: `mcp__chrome-devtools__take_screenshot` → save to `.claude/last-preview.png` (create `.claude/` first if missing via `Bash(mkdir -p .claude)`).
 
 4. **Snapshot DOM for element-reference** (H2):
-   `mcp__chrome-devtools__take_snapshot` → `.claude/last-snapshot.json`
+   `mcp__chrome-devtools__take_snapshot` with `filePath: ".claude/last-snapshot.txt"` → `.claude/last-snapshot.txt`
+   (The MCP writes a plain-text tree and forces a `.txt` extension, so never ask for `.json`.)
    This captures an accessibility tree with UIDs. Later turns can reference "the red button in the hero" and `/inspect` will resolve to a specific UID and then to source.
 
 5. List console messages: `mcp__chrome-devtools__list_console_messages` — filter by severity `error`.
+   One message is browser noise, not an artifact error: `Failed to load resource: the server responded with a status of 404` for `/favicon.ico` when previewing over `http://127.0.0.1`. Chrome requests the icon on its own and the `/serve` server has none. Confirm it is the favicon (the `/serve` background output logs `GET /favicon.ico ... 404`, or `mcp__chrome-devtools__list_network_requests`), then add `<link rel="icon" href="data:,"/>` to the artifact `<head>` so the request stops, and treat the sweep as clean. Every other 404 is a real missing asset.
 
 6. If any errors:
    - Report each with file location + message
@@ -40,12 +42,12 @@ End-of-turn gate: make sure the artifact at `$0` opens cleanly, capture evidence
    - Re-run `/done $0`
 
 7. If clean:
-   - Report "preview OK — `.claude/last-preview.png` captured, `.claude/last-snapshot.json` captured"
+   - Report "preview OK — `.claude/last-preview.png` captured, `.claude/last-snapshot.txt` captured"
    - Include a screenshot reference in end-of-turn summary so Claude and user see the same frame.
 
 8. **Auto-register** (H1): if `$0` is a local path (not an http URL) AND it lives under `artifacts/`:
-   - Check `design-assets.json` — if this path is already registered, skip
-   - Otherwise invoke `Skill: register-asset` with:
+   - Invoke `Skill: register-asset` whether or not the path is already in `design-assets.json`: it upserts, so a re-run refreshes the thumbnail and `updated_at` and leaves `registered_at`, `status`, `subtitle` and any `published_*` fields as they were.
+   - Pass:
      - `path = $0`
      - `asset = <Title-Cased slug of basename without extension>`
      - `group = <infer from artifact>`:
