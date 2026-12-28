@@ -25,11 +25,11 @@ This repo fills that gap: the same generative power, minus the canvas, through *
 
 This repo is a **Claude Code workspace** meant to be used as a **GitHub template**: one copy per team or project, with your own artifacts, design systems and permission answers living inside it. Nothing personal ships with the template; `artifacts/`, `design-systems/` and `settings.local.json` are gitignored.
 
-1. **Get a copy.** On GitHub open the repo, click **Use this template → Create a new repository**, then clone your copy. Or clone the original directly:
+1. **Get a copy.** On GitHub open the repo, click **Use this template → Create a new repository**, then clone your copy. Or clone this fork directly:
 
    ```bash
    git clone https://github.com/<your-org>/<your-copy>.git   # your template copy
-   git clone https://github.com/bluzir/claude-code-design.git   # or the original
+   git clone https://github.com/crywolfe/claude-code-design.git   # this fork — clone this for DFW
    cd claude-code-design
    ```
 

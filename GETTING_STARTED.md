@@ -23,7 +23,7 @@ Optional depending on which skills you use:
 ## Install
 
 ```bash
-git clone https://github.com/bluzir/claude-code-design.git
+git clone https://github.com/crywolfe/claude-code-design.git
 cd claude-code-design
 ```
 
